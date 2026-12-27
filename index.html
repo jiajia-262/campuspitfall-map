@@ -41,11 +41,13 @@
                         cursor:pointer; padding:2px 8px; }
   .readonly-tag { display:inline-block; margin-left:4px; padding:1px 6px; border-radius:10px;
                    background:#e8f4fd; color:#2b9fd4; font-size:10px; font-weight:normal; vertical-align:middle; }
-  .field-id-tag { display:inline-block; padding:1px 5px; border-radius:9px;
+  .field-id-tag { position:absolute; left:50%; bottom:0; transform:translateX(-50%);
+                  display:inline-block; padding:1px 5px; border-radius:9px;
                   background:#e34d59; color:#fff; font-size:10px; font-weight:bold;
                   line-height:14px; border:1px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.25);
                   white-space:nowrap; pointer-events:none; }
   .field-id-tag.warn { background:#f08c00; }
+  .field-id-tag.cluster { background:#a32832; cursor:zoom-in; pointer-events:auto; }
   .leaflet-tooltip.field-tooltip { background:rgba(255,255,255,.95); border:1px solid #f3c2c2;
                    box-shadow:0 2px 8px rgba(0,0,0,.15); border-radius:5px;
                    color:#c8353f; font-size:11px; font-weight:bold; padding:3px 6px;
@@ -54,7 +56,16 @@
                    font-size:12px; font-weight:bold; padding:0;
                    text-shadow:0 0 3px #fff, 0 0 3px #fff, 1px 1px 2px #fff; }
   .leaflet-tooltip.poi-tooltip::before { display:none; }
-  #map.zoom-low .field-id-tag, #map.zoom-low .leaflet-tooltip.poi-tooltip { display:none !important; }
+  /* 低缩放保留编号，只藏校内地点全名；编号收紧、密集处自动聚合 */
+  #map.zoom-low .field-id-tag { padding:0 4px; font-size:9px; line-height:12px; }
+  #map.zoom-low .leaflet-tooltip.poi-tooltip { display:none !important; }
+  .ptabs { display:flex; gap:4px; margin-top:10px; border-bottom:1px solid #e5e5e5; }
+  .ptab { flex:1; padding:6px 4px; border:1px solid #d9e7ef; border-bottom:none;
+          border-radius:7px 7px 0 0; background:#f6f8fa; color:#555; font-size:12px;
+          cursor:pointer; }
+  .ptab.on { background:#fff2f0; border-color:#f3c2c2; color:#c8353f; font-weight:bold; }
+  .ptab-pane { display:none; }
+  .ptab-pane.on { display:block; }
   .leaflet-popup-content { font-size:13px; line-height:1.7; }
   #m-bar, #m-toggle { display:none; }
   @media (max-width: 720px) {
@@ -105,17 +116,25 @@
   <button class="drawbtn" id="b-dorm" style="width:100%;margin-top:6px">定位到 41–48 栋宿舍区</button>
   <div style="margin-top:5px;font-size:10px;color:#999;line-height:1.45">41–48 栋为校内楼栋编号，公开地图不逐栋标注；蓝色标签为已核实的校内地点</div>
   <div id="stat">当前展示 <b id="count">19</b> 个实地采集坑点（不含模拟数据）</div>
+  <div class="ptabs">
+    <button class="ptab" id="tab-field">实地坑点 19</button>
+    <button class="ptab on" id="tab-route">避坑路线 3</button>
+  </div>
+  <div class="ptab-pane" id="pane-field">
   <div id="fieldbox">
     <div class="ft">● 实地采集点 19 个（点红色标记查看脱敏照片）</div>
     <div id="field-list" style="margin-top:5px;font-size:11px;color:#555;line-height:1.5"></div>
     <button class="fieldbtn" id="f-all" style="margin-top:6px">返回全校全景</button>
   </div>
+  </div>
+  <div class="ptab-pane on" id="pane-route">
   <div id="routebox" style="margin-top:10px;padding:9px 10px;background:#f2fbf5;border:1px solid #b7e4c7;border-radius:8px;font-size:11px;color:#245c3a;line-height:1.6">
     <div class="ft" style="font-weight:bold;font-size:12px;margin-bottom:3px">↗ 高频避坑路线（3 条示意走法）</div>
     <div id="route-btns" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:5px"></div>
     <div id="route-info" style="margin-top:6px;color:#3c6b4f">点一条路线，查看建议走法与沿途必须绕开的坑点</div>
     <button class="fieldbtn" id="r-clear" style="margin-top:6px;background:#fff;border-color:#b7e4c7;color:#245c3a">隐藏路线</button>
-    <div style="margin-top:4px;font-size:10px;color:#6b8f78">路线为按已核实坑点规划的示意走法，非精确测绘导航；坐标待复核点不参与规划</div>
+    <div style="margin-top:4px;font-size:10px;color:#6b8f78">路线为按已核实坑点规划的示意走法，非精确测绘导航；实际行走请按主路内侧走，不穿绿化带与屋面；坐标待复核点不参与规划</div>
+  </div>
   </div>
   <div style="margin-top:8px;font-size:11px;color:#888;line-height:1.5">浅蓝色虚线为校园范围示意轨迹（沿校内道路与湖岸，非测绘边界）</div>
   </div>
@@ -133,7 +152,7 @@ const tiles = {
   detail: L.tileLayer('https://wprd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&style=7&x={x}&y={y}&z={z}',
     { subdomains:'1234', maxZoom:19, minZoom:10 }),
   sat: L.tileLayer('https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}',
-    { subdomains:'1234', maxZoom:19, minZoom:10 })
+    { subdomains:'1234', maxNativeZoom:18, maxZoom:19, minZoom:10 })
 };
 const isNarrow = () => window.innerWidth <= 720;
 const panel = document.getElementById('panel');
@@ -148,18 +167,28 @@ window.addEventListener('resize', () => { if (!isNarrow()) setPanelCollapsed(fal
 
 const map = L.map('map', { center:[23.160300, 113.035000], zoom:15, zoomControl:true,
   attributionControl:false, layers:[tiles.detail],
-  autoPanPaddingBottomRight: [20, 90] });
+  // 浮动面板会占左侧约 288px，自动平移必须为弹窗留出空间，否则弹窗左侧被面板盖住
+  autoPanPaddingTopLeft: isNarrow() ? [20, 20] : [300, 70],
+  autoPanPaddingBottomRight: isNarrow() ? [20, 60] : [20, 90] });
 // 初始视野一次框住全部实地红点，手机端也留出底部收起条空间
 map.fitBounds(L.latLngBounds(FIELD.map(p => [p.lat, p.lng])), {
   paddingTopLeft: isNarrow() ? [40, 55] : [300, 55],
   paddingBottomRight: isNarrow() ? [40, 80] : [40, 55],
   maxZoom: 17
 });
-// 缩放低于 17 时隐藏常显标签，只保留红点与悬停提示，避免文字糊成一片
+// 低缩放保留短编号、只收紧样式并隐藏校内地点全名；密集标签按像素距离聚合
 function syncLabelZoom() {
   document.getElementById('map').classList.toggle('zoom-low', map.getZoom() < 17);
 }
-map.on('zoomend', syncLabelZoom);
+function switchTab(which) {
+  ['field','route'].forEach(k => {
+    document.getElementById('tab-' + k).classList.toggle('on', k === which);
+    document.getElementById('pane-' + k).classList.toggle('on', k === which);
+  });
+}
+document.getElementById('tab-field').onclick = () => switchTab('field');
+document.getElementById('tab-route').onclick = () => switchTab('route');
+map.on('zoomend', () => { syncLabelZoom(); updateFieldTags(); });
 syncLabelZoom();
 function setBase(mode) {
   Object.keys(tiles).forEach(k => { if (k === mode) { if (!map.hasLayer(tiles[k])) map.addLayer(tiles[k]); }
@@ -217,23 +246,61 @@ function fieldCard(p) {
     '<br><span style="color:#c8353f;font-size:11px">坐标 ' + p.lat + ', ' + p.lng +
     '（' + p.status + '，GCJ-02）</span>' + photo + '</div>';
 }
+// 短编号标签按屏幕像素距离聚合：低缩放不空白、密集处不压叠；路线模式下绕开点改由「绕」徽标表示
+const tagLayer = L.layerGroup().addTo(map);
+let activeAvoid = new Set();
+function updateFieldTags() {
+  tagLayer.clearLayers();
+  const z = map.getZoom();
+  const gap = z < 17 ? 38 : 28;
+  const threshold = activeAvoid.size ? gap + 8 : gap;
+  const items = FIELD.filter(p => !activeAvoid.has(p.id))
+    .map(p => ({ p, pt: map.project([p.lat, p.lng], z) }));
+  const used = new Array(items.length).fill(false);
+  for (let i = 0; i < items.length; i++) {
+    if (used[i]) continue;
+    const group = [items[i]]; used[i] = true;
+    for (let j = i + 1; j < items.length; j++) {
+      if (!used[j] && group.some(g => g.pt.distanceTo(items[j].pt) < threshold)) {
+        group.push(items[j]); used[j] = true;
+      }
+    }
+    const avg = L.point(
+      group.reduce((s, g) => s + g.pt.x, 0) / group.length,
+      group.reduce((s, g) => s + g.pt.y, 0) / group.length);
+    const ll = map.unproject(avg, z);
+    const ids = group.map(g => g.p.id);
+    const warn = group.some(g => (g.p.status || '').indexOf('不确定') >= 0);
+    const label = ids.length === 1 ? ids[0] : ids.map(id => id.replace(/^R0+/, '')).join('·');
+    const title = group.map(g => g.p.id + ' ' + (g.p.display || g.p.name)).join('；');
+    const m = L.marker(ll, {
+      zIndexOffset:600,
+      icon: L.divIcon({ className:'',
+        html:'<div class="field-id-tag' + (warn ? ' warn' : '') +
+             (ids.length > 1 ? ' cluster' : '') + '">' + label + '</div>',
+        iconSize:[140,20], iconAnchor:[70,26] })
+    }).addTo(tagLayer);
+    if (ids.length > 1) {
+      m.bindTooltip('密集点：' + title + '（点击放大）',
+        { direction:'top', offset:[0,-18], className:'field-tooltip' });
+      m.on('click', () => map.fitBounds(
+        L.latLngBounds(group.map(g => [g.p.lat, g.p.lng])), {
+          paddingTopLeft: isNarrow() ? [40,55] : [300,55],
+          paddingBottomRight: isNarrow() ? [40,90] : [40,55], maxZoom:18 }));
+    }
+  }
+}
 FIELD.forEach(p => {
   const uncertain = (p.status || '').indexOf('不确定') >= 0;
   const warnTip = uncertain ? '（坐标待复核）' : '';
   const m = L.marker([p.lat, p.lng], { icon:dotIcon('#e34d59', 36), zIndexOffset:500 })
-    .bindPopup(fieldCard(p), { maxWidth:260 });
+    .bindPopup(fieldCard(p), { maxWidth:260, autoPanPaddingTopLeft: isNarrow() ? [20,20] : [300,70] });
   // 全名仅在悬停时出现，不再 19 个常显互相遮挡
   m.bindTooltip(p.id + ' 实地：' + (p.display || p.name) + warnTip, {
     direction:'top', offset:[0,-18], className:'field-tooltip' });
   m.addTo(fieldLayer);
-  // zoom >= 17 才常显短编号（R0006），R0019 待复核点用橙色区分
-  L.marker([p.lat, p.lng], {
-    interactive:false, zIndexOffset:600,
-    icon: L.divIcon({ className:'', html:'<div class="field-id-tag' +
-      (uncertain ? ' warn' : '') + '">' + p.id + '</div>',
-      iconSize:[48,18], iconAnchor:[24,24] })
-  }).addTo(fieldLayer);
 });
+updateFieldTags();
 function showPhoto(src, label) {
   document.getElementById('lb-img').src = src;
   document.getElementById('lb-tip').textContent = (label || '实地采集照片') + ' · 点击任意处关闭';
@@ -301,12 +368,15 @@ function showRoute(idx) {
   L.marker(pts[0], { icon:endIcon('起','#1f9d55') }).bindTooltip(r.from, {direction:'top'}).addTo(routeLayer);
   L.marker(pts[pts.length-1], { icon:endIcon('终', r.color) }).bindTooltip(r.to, {direction:'top'}).addTo(routeLayer);
   const avoidList = [];
+  activeAvoid = new Set(r.avoid);
+  updateFieldTags();  // 绕开点改由橙色「绕」徽标表示，避免编号胶囊与徽标、影响圈三层叠字
   r.avoid.forEach(id => {
     const p = fieldById[id]; if (!p) return;
-    L.circle([p.lat, p.lng], { radius:45, color:'#f08c00', weight:2, dashArray:'5,4',
-      fillColor:'#ffd8a8', fillOpacity:.35 }).addTo(routeLayer);
+    L.circle([p.lat, p.lng], { radius:28, color:'#f08c00', weight:1.5, dashArray:'4,4',
+      fillColor:'#ffd8a8', fillOpacity:.18 }).addTo(routeLayer);
     L.marker([p.lat, p.lng], { icon:warnIcon, zIndexOffset:800 })
-      .bindPopup(fieldCard(p), { maxWidth:260 }).addTo(routeLayer);
+      .bindPopup(fieldCard(p), { maxWidth:260, autoPanPaddingTopLeft: isNarrow() ? [20,20] : [300,70] })
+      .addTo(routeLayer);
     avoidList.push(p);
   });
   const bounds = L.latLngBounds(pts.concat(avoidList.map(p => [p.lat, p.lng])));
@@ -314,7 +384,8 @@ function showRoute(idx) {
     paddingTopLeft: isNarrow() ? [40,55] : [300,55],
     paddingBottomRight: isNarrow() ? [40,90] : [40,55], maxZoom:17
   });
-  if (isNarrow()) setPanelCollapsed(true);
+  switchTab('route');
+  if (isNarrow()) setPanelCollapsed(false);
   document.getElementById('route-info').innerHTML =
     '<b>' + r.name + '</b><br>' + r.tip +
     '<div style="margin-top:5px">必须绕开 ' + avoidList.length + ' 处：</div>' +
@@ -333,6 +404,8 @@ document.getElementById('route-btns').innerHTML = ROUTES.map((r,i) =>
 document.querySelectorAll('[data-ri]').forEach(b => { b.onclick = () => showRoute(Number(b.dataset.ri)); });
 document.getElementById('r-clear').onclick = () => {
   routeLayer.clearLayers();
+  activeAvoid = new Set();
+  updateFieldTags();
   document.getElementById('route-info').textContent = '点一条路线，查看建议走法与沿途必须绕开的坑点';
   document.querySelectorAll('[data-ri]').forEach(b => { b.style.background = '#eef8fe'; });
 };
