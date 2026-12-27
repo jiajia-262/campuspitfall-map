@@ -9,9 +9,13 @@
 <style>
   html, body { margin:0; padding:0; height:100%; font-family:"Microsoft YaHei",sans-serif; }
   #map { width:100%; height:100vh; background:#e9eff3; }
-  #panel { position:absolute; top:16px; left:16px; z-index:1000; width:272px;
+  #panel { position:absolute; top:16px; left:16px; z-index:1000; width:272px; box-sizing:border-box;
             background:rgba(255,255,255,.96); border-radius:12px; padding:16px;
-            box-shadow:0 4px 18px rgba(0,0,0,.15); max-height:calc(100vh - 32px); overflow:auto; }
+            box-shadow:0 4px 18px rgba(0,0,0,.15); max-height:calc(100vh - 32px);
+            display:flex; flex-direction:column; overflow:hidden; }
+  #panel-body { overflow-y:auto; min-height:0; padding-right:4px; }
+  #panel-body::-webkit-scrollbar { width:6px; }
+  #panel-body::-webkit-scrollbar-thumb { background:#d5dce2; border-radius:3px; }
   #panel h1 { font-size:17px; margin:0 0 4px; color:#1a1a1a; }
   #panel .sub { font-size:12px; color:#888; margin-bottom:10px; }
   #panel label { display:block; font-size:12px; color:#555; margin-top:10px; }
@@ -45,9 +49,10 @@
                   display:inline-block; padding:1px 5px; border-radius:9px;
                   background:#e34d59; color:#fff; font-size:10px; font-weight:bold;
                   line-height:14px; border:1px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.25);
-                  white-space:nowrap; pointer-events:none; }
+                  white-space:nowrap; cursor:pointer; pointer-events:auto; }
+  .field-id-tag:hover { filter:brightness(.92); }
   .field-id-tag.warn { background:#f08c00; }
-  .field-id-tag.cluster { background:#a32832; cursor:zoom-in; pointer-events:auto; }
+  .field-id-tag.cluster { background:#a32832; }
   .leaflet-tooltip.field-tooltip { background:rgba(255,255,255,.95); border:1px solid #f3c2c2;
                    box-shadow:0 2px 8px rgba(0,0,0,.15); border-radius:5px;
                    color:#c8353f; font-size:11px; font-weight:bold; padding:3px 6px;
@@ -145,7 +150,7 @@
 const FIELD = [{"id":"R0001","name":"紫荆路前往教学路和实训楼的交叉路口","display":"两湖之间小桥前分叉路口","type":"单车乱停","period":"上午","level":"高","desc":"共享单车成片挤占人行道，被挡住无法前往实训楼，需要往前面走或绕路","date":"2026-12-24","status":"卫星图点选校准（桥前分叉路口）","photo":"data/photos/r0001.jpg","lat":23.159033,"lng":113.03444},{"id":"R0002","name":"第一食堂楼下","display":"第一食堂楼下","type":"路面破损","period":"下午","level":"高","desc":"门前地砖与排水盖板破裂翘起，旁边单车占道，容易绊倒","date":"2026-12-26","status":"卫星图点选校准（第一食堂楼下）","photo":"data/photos/r0002.jpg","lat":23.161189,"lng":113.037219},{"id":"R0003","name":"第四实训楼旁","display":"第四实训楼旁","type":"路面破损","period":"下午","level":"高","desc":"人行道与路沿大面积开裂，井盖周边破损，容易绊倒或崴脚，骑自行车经过请减速小心","date":"2026-12-26","status":"卫星图点选校准（第四实训楼旁）","photo":"data/photos/r0003.jpg","lat":23.160636,"lng":113.032172},{"id":"R0004","name":"图书馆旁小路","display":"图书馆旁小路","type":"路面破损","period":"下午","level":"中","desc":"小路地砖与路沿石破损翘起，绿化带边缘砖块松动，容易绊倒","date":"2026-12-26","status":"卫星图点选校准（图书馆旁小路）","photo":"data/photos/r0004.jpg","lat":23.161115,"lng":113.03377},{"id":"R0005","name":"匹克球场旁（感恩林）","display":"匹克球场旁（感恩林）","type":"路面破损","period":"下午","level":"中","desc":"湖边小路水泥地面开裂、路沿破损，落叶与青苔较多，容易打滑","date":"2026-12-26","status":"卫星图点选校准（匹克球场旁）","photo":"data/photos/r0005.jpg","lat":23.15641,"lng":113.03596},{"id":"R0006","name":"运动场跑道积水坑","display":"运动场跑道积水坑","type":"雨天积水","period":"下午","level":"高","desc":"塑胶跑道大面积破损凹陷积水并覆盖落叶，容易踩空滑倒","date":"2026-12-26","status":"卫星图点选校准（运动场跑道）","photo":"data/photos/r0006.jpg","lat":23.163715,"lng":113.035873},{"id":"R0007","name":"运动场跑道积水坑（另一处）","display":"运动场跑道积水坑（另一处）","type":"雨天积水","period":"下午","level":"高","desc":"塑胶跑道另一处大面积破损凹陷积水，坑面较大、积水较深，绕行踩边缘易滑倒","date":"2026-12-26","status":"卫星图点选校准（运动场跑道）","photo":"data/photos/r0007.jpg","lat":23.16499,"lng":113.035917},{"id":"R0008","name":"红砖小路（自行车棚与楼梯前）","display":"红砖小路（自行车棚与楼梯前）","type":"路面破损","period":"上午","level":"中","desc":"红砖铺装大面积开裂、砖块松动翘起，尽头是自行车停放处与楼梯，容易绊倒或崴脚","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0008.jpg","lat":23.160194,"lng":113.036687},{"id":"R0009","name":"两湖之间小桥附近台阶旁","display":"两湖之间小桥附近台阶旁","type":"路面破损","period":"上午","level":"中","desc":"灰色花纹地砖被树根拱起、翘裂错位，紧邻台阶，容易绊倒","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0009.jpg","lat":23.15904,"lng":113.033974},{"id":"R0010","name":"1号教学楼旁方砖小路","display":"1号教学楼旁方砖小路","type":"路面破损","period":"下午","level":"中","desc":"浅灰方砖路面多处破裂翘起错位，容易绊倒或崴脚；右侧为白色瓷砖墙柱，旁有绿化带","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0010.jpg","lat":23.158887,"lng":113.03289},{"id":"R0011","name":"第一食堂旁商店门口台阶","display":"第一食堂旁商店门口台阶","type":"台阶坡道","period":"晚上","level":"高","desc":"浅色台阶边沿与防滑条多处崩裂、水泥脱落，碎块散落，容易绊倒或崴脚；背后为商店玻璃门，光线暗时更需注意","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0011.jpg","lat":23.161511,"lng":113.037685},{"id":"R0012","name":"感恩林旁土坡小路","display":"感恩林旁土坡小路","type":"路面破损","period":"下午","level":"中","desc":"土坡上被踩出的狭窄土路，路面坑洼、泥土松软，两侧是草地与树木，雨后容易打滑","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0012.jpg","lat":23.157699,"lng":113.035942},{"id":"R0013","name":"1号门后门旁","display":"1号门后门旁","type":"单车乱停","period":"晚上","level":"高","desc":"大量共享单车与自行车挤占人行道，仅剩狭窄通道通行；傍晚光线偏暗、路灯亮起，高峰时段容易碰蹭或摔倒","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0013.jpg","lat":23.157803,"lng":113.030938},{"id":"R0014","name":"实训楼旁砖阶小路","display":"实训楼旁砖阶小路","type":"台阶坡道","period":"下午","level":"中","desc":"红砖台阶沿土坡向上，砖块松动错位、部分缺角，台阶间泥沙淤积冲蚀，两侧泥土裸露易打滑","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0014.jpg","lat":23.160086,"lng":113.031404},{"id":"R0015","name":"1号楼内走廊","display":"1号楼内走廊","type":"路面破损","period":"下午","level":"中","desc":"楼内走廊浅色大块地砖局部下沉、翘起错位，接缝有明显高差；紧邻墙边黑色排水沟槽，容易绊倒","date":"2026-12-27","status":"卫星图点选校准（室内按楼栋位置）","photo":"data/photos/r0015.jpg","lat":23.157832,"lng":113.032204},{"id":"R0016","name":"1号楼旁湖边小广场","display":"1号楼旁湖边小广场","type":"路面破损","period":"下午","level":"中","desc":"湖边灰色小方砖铺装局部砖块破裂、缺失翘起，露出空隙，紧邻湖边步道与小桥，容易绊倒或崴脚","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0016.jpg","lat":23.157566,"lng":113.032193},{"id":"R0017","name":"1号楼前宽台阶","display":"1号楼前宽台阶","type":"台阶坡道","period":"下午","level":"中","desc":"多道浅色宽台阶砖块边角崩裂、局部错位与裂缝，踏面高低不平，上下楼容易绊倒或踩空","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0017.jpg","lat":23.157403,"lng":113.031994},{"id":"R0018","name":"图书馆旁红砖广场","display":"图书馆旁红砖广场","type":"路面破损","period":"下午","level":"中","desc":"红砖铺装局部砖块破裂、缺失翘起、高低错位；右侧排水格栅周边砖面塌陷破损，紧邻小桥入口，容易绊倒或崴脚","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0018.jpg","lat":23.160023,"lng":113.032653},{"id":"R0019","name":"待确认（工字砖土坡泥坑）","display":"待确认（工字砖土坡泥坑）","type":"路面破损","period":"下午","level":"中","desc":"灰色工字砖铺装与草地土坡交界处有裸露泥坑、地面塌陷，紧邻井盖与车道，雨后泥泞容易打滑；背景车辆已模糊脱敏；坐标不确定待复核","date":"2026-12-27","status":"卫星图点选校准·坐标不确定待复核","photo":"data/photos/r0019.jpg","lat":23.159652,"lng":113.030482}];
 const TRACK = [[23.157134,113.031359],[23.156926,113.031531],[23.156387,113.031925],[23.156053,113.032176],[23.15571,113.032395],[23.155385,113.032518],[23.155049,113.032665],[23.154575,113.032978],[23.15424,113.033049],[23.153869,113.033038],[23.153954,113.033438],[23.154003,113.033797],[23.154124,113.034403],[23.154267,113.034872],[23.154342,113.035364],[23.154619,113.035631],[23.155048,113.035948],[23.155502,113.036177],[23.155788,113.036491],[23.156101,113.036249],[23.156508,113.036305],[23.156896,113.036244],[23.157178,113.036253],[23.157546,113.036324],[23.157862,113.036597],[23.158467,113.037046],[23.15865,113.037725],[23.15875,113.038389],[23.159317,113.038704],[23.159804,113.038985],[23.160341,113.039283],[23.160676,113.039835],[23.161041,113.040125],[23.161626,113.040311],[23.162515,113.039628],[23.16343,113.038926],[23.164309,113.038109],[23.165216,113.037509],[23.165986,113.03704],[23.166667,113.036604],[23.166652,113.035614],[23.16681,113.034854],[23.166793,113.034142],[23.166678,113.033456],[23.166533,113.03291],[23.166308,113.032576],[23.165938,113.032202],[23.165552,113.031942],[23.165253,113.031881],[23.164944,113.031686],[23.164499,113.031549],[23.163726,113.031189],[23.1627,113.030639],[23.160867,113.029778],[23.160274,113.02972],[23.159314,113.029862],[23.158576,113.030108],[23.157956,113.030515],[23.157653,113.030828],[23.157151,113.031294]];
 const POIS = [["1号教学楼",23.158562,113.032804,"edu"],["3号教学楼",23.156947,113.032292,"edu"],["图书馆",23.161646,113.033032,"edu"],["第三工业实训楼",23.159632,113.030328,"edu"],["第四工业实训楼",23.15936,113.031096,"edu"],["北区学生公寓（41–48栋片区）",23.162052,113.038528,"dorm"],["1号门",23.15728,113.031209,"gate"],["2号门",23.155882,113.032223,"gate"],["3号门",23.15768,113.03638,"gate"],["4号门",23.160352,113.029824,"gate"]];
-const ROUTES = [{"id":"L1","name":"宿舍 → 1号教学楼","from":"北区学生公寓（41–48栋片区）","to":"1号教学楼","color":"#1f9d55","path":[[23.162052,113.038528],[23.162,113.0381],[23.162,113.0373],[23.1616,113.0362],[23.1606,113.0353],[23.1599,113.0349],[23.1596,113.0338],[23.15865,113.0333],[23.158562,113.032804]],"avoid":["R0002","R0011","R0008","R0001"],"tip":"从宿舍南侧绕开食堂楼下与商店门口台阶，沿湖边主路避开红砖小路与分叉口单车乱停，再从东侧到 1 号教学楼。"},{"id":"L2","name":"宿舍 → 第四实训楼","from":"北区学生公寓（41–48栋片区）","to":"第四工业实训楼","color":"#1f78c8","path":[[23.162052,113.038528],[23.1623,113.0378],[23.1621,113.0365],[23.1619,113.035],[23.1618,113.0338],[23.1613,113.0324],[23.1605,113.03075],[23.15936,113.031096]],"avoid":["R0002","R0004","R0003","R0014"],"tip":"走宿舍—图书馆北侧外圈道路，绕开食堂楼下、图书馆旁小路；临近第四实训楼时避开楼旁开裂路面与砖阶小路，骑车请减速。"},{"id":"L3","name":"1号门 → 第一食堂","from":"1号门","to":"第一食堂（北侧入口）","color":"#8e56c7","path":[[23.15728,113.031209],[23.15765,113.03145],[23.15795,113.03155],[23.15855,113.03175],[23.1591,113.03225],[23.1595,113.0335],[23.15995,113.0347],[23.1607,113.0358],[23.16155,113.0367],[23.1618,113.0375]],"avoid":["R0013","R0017","R0010","R0001","R0008"],"tip":"进 1 号门先避开后门单车堵路，沿 1 号楼西侧主路绕开楼前宽台阶与方砖小路，经湖边主路避开分叉口单车与食堂区红砖小路，从北侧进入食堂。"}];
+const ROUTES = [{"id":"L1","name":"宿舍 → 1号教学楼","from":"北区学生公寓（41–48栋片区）","to":"1号教学楼","color":"#1f9d55","path":[[23.162052,113.038528],[23.162,113.0381],[23.162,113.0373],[23.1616,113.0362],[23.1608,113.0354],[23.16095,113.0342],[23.1609,113.033],[23.16095,113.03235],[23.16005,113.0323],[23.15925,113.0323],[23.15865,113.0325],[23.158562,113.032804]],"avoid":["R0002","R0011","R0008","R0001"],"tip":"从宿舍南侧绕开食堂楼下与商店门口台阶，沿两湖之间的主路转到湖北岸，再沿西岸主路下行到 1 号教学楼，绕开分叉口单车乱停，全程不穿湖面。"},{"id":"L2","name":"宿舍 → 第四实训楼","from":"北区学生公寓（41–48栋片区）","to":"第四工业实训楼","color":"#1f78c8","path":[[23.162052,113.038528],[23.1623,113.0378],[23.1621,113.0365],[23.16172,113.035],[23.16155,113.0338],[23.16115,113.0324],[23.1605,113.03075],[23.15936,113.031096]],"avoid":["R0002","R0004","R0003","R0014"],"tip":"走宿舍—图书馆南侧的沿湖主路，绕开食堂楼下、图书馆旁小路；临近第四实训楼时避开楼旁开裂路面与砖阶小路，骑车请减速。"},{"id":"L3","name":"1号门 → 第一食堂","from":"1号门","to":"第一食堂（北侧入口）","color":"#8e56c7","path":[[23.15728,113.031209],[23.15765,113.03145],[23.15795,113.03155],[23.15855,113.03175],[23.1591,113.03225],[23.15945,113.0323],[23.16005,113.0323],[23.16095,113.03235],[23.161,113.0335],[23.1611,113.0347],[23.1607,113.0358],[23.16155,113.0367],[23.1618,113.0375]],"avoid":["R0013","R0017","R0010","R0001","R0008"],"tip":"进 1 号门先避开后门单车堵路，沿 1 号楼西侧主路绕开楼前宽台阶与方砖小路，再沿中间湖的西岸、北岸、东岸主路避开小桥单车与食堂区红砖小路，从北侧进入食堂。"}];
 
 // ===== 底图：高德详细矢量 / 高德卫星影像（GCJ-02，与点位坐标一致） =====
 const tiles = {
@@ -188,6 +193,22 @@ function switchTab(which) {
 }
 document.getElementById('tab-field').onclick = () => switchTab('field');
 document.getElementById('tab-route').onclick = () => switchTab('route');
+// 弹窗安全定位：把目标点放到「扣除左侧浮动面板后的可视区中心」，不依赖 autoPan 动画
+function popupSafeCenter(latlng, zoom) {
+  const size = map.getSize(), z = zoom || map.getZoom(), narrow = isNarrow();
+  const left = narrow ? 16 : 300, right = 16, top = 40, bottom = narrow ? 110 : 40;
+  const cx = left + Math.max(160, (size.x - left - right) / 2);
+  const cy = top + Math.max(120, (size.y - top - bottom) / 2);
+  const pt = map.project(latlng, z);
+  return map.unproject(L.point(pt.x - (cx - size.x / 2), pt.y - (cy - size.y / 2)), z);
+}
+map.on('popupopen', e => {
+  const ll = e.popup.getLatLng(), el = e.popup.getElement();
+  if (!ll || !el) return;
+  const minLeft = isNarrow() ? 12 : (document.getElementById('panel').getBoundingClientRect().right + 10);
+  const dx = minLeft + el.offsetWidth / 2 - map.latLngToContainerPoint(ll).x;
+  if (dx > 2) map.panBy([dx, 0], { animate:false });
+});
 map.on('zoomend', () => { syncLabelZoom(); updateFieldTags(); });
 syncLabelZoom();
 function setBase(mode) {
@@ -248,6 +269,7 @@ function fieldCard(p) {
 }
 // 短编号标签按屏幕像素距离聚合：低缩放不空白、密集处不压叠；路线模式下绕开点改由「绕」徽标表示
 const tagLayer = L.layerGroup().addTo(map);
+const fieldMarkersById = {};
 let activeAvoid = new Set();
 function updateFieldTags() {
   tagLayer.clearLayers();
@@ -271,23 +293,41 @@ function updateFieldTags() {
     const ll = map.unproject(avg, z);
     const ids = group.map(g => g.p.id);
     const warn = group.some(g => (g.p.status || '').indexOf('不确定') >= 0);
-    const label = ids.length === 1 ? ids[0] : ids.map(id => id.replace(/^R0+/, '')).join('·');
-    const title = group.map(g => g.p.id + ' ' + (g.p.display || g.p.name)).join('；');
+    const multi = ids.length > 1;
+    const label = multi ? ids.length + ' 处' : ids[0];
+    const title = multi
+      ? ids.length + ' 处密集点：' + group.map(g => g.p.id + ' ' + (g.p.display || g.p.name)).join('；') + '（点击查看清单）'
+      : ids[0] + ' 实地：' + (group[0].p.display || group[0].p.name);
     const m = L.marker(ll, {
       zIndexOffset:600,
       icon: L.divIcon({ className:'',
         html:'<div class="field-id-tag' + (warn ? ' warn' : '') +
-             (ids.length > 1 ? ' cluster' : '') + '">' + label + '</div>',
+             (multi ? ' cluster' : '') + '">' + label + '</div>',
         iconSize:[140,20], iconAnchor:[70,26] })
     }).addTo(tagLayer);
-    if (ids.length > 1) {
-      m.bindTooltip('密集点：' + title + '（点击放大）',
-        { direction:'top', offset:[0,-18], className:'field-tooltip' });
-      m.on('click', () => map.fitBounds(
-        L.latLngBounds(group.map(g => [g.p.lat, g.p.lng])), {
-          paddingTopLeft: isNarrow() ? [40,55] : [300,55],
-          paddingBottomRight: isNarrow() ? [40,90] : [40,55], maxZoom:18 }));
-    }
+    m.bindTooltip(title, { direction:'top', offset:[0,-18], className:'field-tooltip' });
+    m.on('click', () => {
+      if (!multi) { showField(FIELD.indexOf(group[0].p)); return; }
+      const html = '<div style="padding:2px 4px;font-size:12px"><b>' + ids.length +
+        ' 处密集点（点名称看详情）</b>' +
+        group.map(g => '<button class="fieldbtn" data-cluster-id="' + g.p.id +
+          '" style="margin-top:4px;text-align:left">' + g.p.id + ' · ' +
+          (g.p.display || g.p.name) + '（' + g.p.type + '）</button>').join('') +
+        '<button class="drawbtn" id="cl-zoom" style="margin-top:6px;width:100%">放大拆开</button></div>';
+      const pop = L.popup({ maxWidth:260, autoPanPaddingTopLeft: isNarrow() ? [20,20] : [300,70] })
+        .setLatLng(ll).setContent(html).openOn(map);
+      const el = pop.getElement();
+      if (el) {
+        el.querySelectorAll('[data-cluster-id]').forEach(btn => {
+          btn.onclick = () => showField(FIELD.findIndex(x => x.id === btn.dataset.clusterId));
+        });
+        const zb = el.querySelector('#cl-zoom');
+        if (zb) zb.onclick = () => map.fitBounds(
+          L.latLngBounds(group.map(g => [g.p.lat, g.p.lng])), {
+            paddingTopLeft: isNarrow() ? [40,55] : [300,55],
+            paddingBottomRight: isNarrow() ? [40,90] : [40,55], maxZoom:18 });
+      }
+    });
   }
 }
 FIELD.forEach(p => {
@@ -299,6 +339,7 @@ FIELD.forEach(p => {
   m.bindTooltip(p.id + ' 实地：' + (p.display || p.name) + warnTip, {
     direction:'top', offset:[0,-18], className:'field-tooltip' });
   m.addTo(fieldLayer);
+  fieldMarkersById[p.id] = m;
 });
 updateFieldTags();
 function showPhoto(src, label) {
@@ -319,10 +360,10 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closePhoto()
 function showField(idx) {
   const p = FIELD[idx]; if (!p) return;
   if (isNarrow()) setPanelCollapsed(true);
-  const target = [p.lat, p.lng];
-  map.setView(target, Math.max(map.getZoom(), 17));
-  const m = fieldLayer.getLayers().find(x => x.getLatLng().lat === p.lat && x.getLatLng().lng === p.lng);
-  if (m) setTimeout(() => m.openPopup(), isNarrow() ? 60 : 0);
+  const target = [p.lat, p.lng], z = Math.max(map.getZoom(), 17);
+  map.setView(popupSafeCenter(target, z), z, { animate:false });  // 无动画，弹窗不会被 setView 打断
+  const m = fieldMarkersById[p.id];
+  if (m) m.openPopup();
 }
 const fl = document.getElementById('field-list');
 fl.innerHTML = FIELD.map((p, i) =>
