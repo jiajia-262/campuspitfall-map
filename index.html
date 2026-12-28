@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>广轻大南海北区踩坑地图与避坑导航 · 寻路小队（只读版）</title>
 <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
-<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="leaflet/leaflet.css?v=1227">
 <style>
   html, body { margin:0; padding:0; height:100%; font-family:"Microsoft YaHei",sans-serif; }
   #map { width:100%; height:100vh; background:#e9eff3; }
@@ -24,6 +24,27 @@
   #stat { margin-top:14px; padding-top:12px; border-top:1px solid #eee;
            font-size:13px; color:#333; line-height:1.8; }
   #stat b { color:#e34d59; font-size:16px; }
+  .legend { flex:0 0 auto; margin-top:8px; padding:8px 10px; background:#fafbfc; border:1px solid #e8edf1;
+            border-radius:8px; font-size:11px; color:#555; line-height:1.5; }
+  .legend .lg-title { font-weight:bold; color:#333; margin-bottom:4px; }
+  .legend .lg-row { display:flex; align-items:center; gap:8px; margin-top:4px; }
+  .legend .lg-ico { flex:0 0 44px; display:inline-flex; align-items:center; justify-content:center; height:16px; }
+  .legend .lg-dot { width:12px; height:12px; border-radius:50%; background:#e34d59; border:2px solid #fff;
+                    box-shadow:0 0 0 1px #e34d59; }
+  .legend .lg-dash { width:32px; border-top:3px dashed #5ec8f5; }
+  .legend .lg-ring { width:17px; height:17px; border-radius:50%; border:1.5px dashed #f08c00;
+                     background:rgba(255,216,168,.35); }
+  .legend .lg-cluster { padding:1px 5px; border-radius:9px; background:#a32832; color:#fff;
+                        font-size:9px; font-weight:bold; }
+  .legend .lg-lines { width:34px; height:14px; position:relative; }
+  .legend .lg-lines i { position:absolute; left:0; width:34px; height:3px; border-radius:2px; }
+  .legend .lg-lines i:nth-child(1) { top:0; background:#1f9d55; }
+  .legend .lg-lines i:nth-child(2) { top:5px; background:#1f78c8; }
+  .legend .lg-lines i:nth-child(3) { top:10px; background:#8e56c7; }
+  details.dnote { flex:0 0 auto; margin-top:7px; padding:6px 10px; background:#f8f9fa; border:1px solid #e6e9ec;
+                  border-radius:8px; font-size:11px; color:#666; line-height:1.6; }
+  details.dnote summary { cursor:pointer; font-weight:bold; color:#555; font-size:11px; }
+  details.dnote p { margin:6px 0 0; }
   #tip { position:absolute; bottom:16px; left:16px; z-index:1000; font-size:12px;
           color:#555; background:rgba(255,255,255,.92); padding:8px 12px; border-radius:8px; }
   .drawbtn { flex:1; min-width:56px; padding:5px 4px; border:1px solid #2b9fd4;
@@ -85,7 +106,7 @@
                 color:#1a7fb5; border-radius:16px; font-size:12px; cursor:pointer; white-space:nowrap;
                 box-shadow:0 2px 8px rgba(0,0,0,.1); }
     #panel:not(.collapsed) { padding-right:14px; }
-    #panel.collapsed #panel-body { display:none; }
+    #panel.collapsed #panel-body, #panel.collapsed .legend, #panel.collapsed details.dnote { display:none; }
     #panel.collapsed { max-height:none; }
     #panel label { margin-top:8px; }
     #stat { margin-top:8px; padding-top:8px; }
@@ -95,7 +116,7 @@
     .leaflet-control-zoom { top:10px !important; right:10px !important; }
   }
 </style>
-<script src="leaflet/leaflet.js"></script>
+<script src="leaflet/leaflet.js?v=1227"></script>
 </head>
 <body>
 <div id="map"></div>
@@ -106,10 +127,10 @@
 </div>
 <div id="panel">
   <div id="m-bar">
-    <span class="m-title">广轻大踩坑地图 <span class="readonly-tag">只读展示</span></span>
+    <span class="m-title">广轻大踩坑地图</span>
   </div>
   <div id="panel-body">
-  <h1>广轻大南海北区"踩坑"地图 <span class="readonly-tag">只读展示</span></h1>
+  <h1>广轻大南海北区"踩坑"地图</h1>
   <div class="sub">寻路小队 · 隐形障碍一起标，上学路上少绕弯</div>
   <div class="sub">广东轻工职业技术大学南海校区北区</div>
   <label>地图底图（可切换，放大看校内建筑）
@@ -120,7 +141,7 @@
   </label>
   <button class="drawbtn" id="b-dorm" style="width:100%;margin-top:6px">定位到 41–48 栋宿舍区</button>
   <div style="margin-top:5px;font-size:10px;color:#999;line-height:1.45">41–48 栋为校内楼栋编号，公开地图不逐栋标注；蓝色标签为已核实的校内地点</div>
-  <div id="stat">当前展示 <b id="count">19</b> 个实地采集坑点（不含模拟数据）</div>
+  <div id="stat">当前展示 <b id="count">19</b> 个实地采集坑点</div>
   <div class="ptabs">
     <button class="ptab" id="tab-field">实地坑点 19</button>
     <button class="ptab on" id="tab-route">避坑路线 3</button>
@@ -141,16 +162,29 @@
     <div style="margin-top:4px;font-size:10px;color:#6b8f78">路线为按已核实坑点规划的示意走法，非精确测绘导航；实际行走请按主路内侧走，不穿绿化带与屋面；坐标待复核点不参与规划</div>
   </div>
   </div>
-  <div style="margin-top:8px;font-size:11px;color:#888;line-height:1.5">浅蓝色虚线为校园范围示意轨迹（沿校内道路与湖岸，非测绘边界）</div>
   </div>
+  <div class="legend">
+    <div class="lg-title">图例</div>
+    <div class="lg-row"><span class="lg-ico"><span class="lg-dot"></span></span><span>红圆点：实地采集坑点（点开看详情与照片）</span></div>
+    <div class="lg-row"><span class="lg-ico"><span class="lg-dash"></span></span><span>蓝色虚线：校园范围示意轨迹</span></div>
+    <div class="lg-row"><span class="lg-ico"><span class="lg-ring"></span></span><span>橙色虚线圈 /「绕」：路线需绕开的坑点</span></div>
+    <div class="lg-row"><span class="lg-ico"><span class="lg-cluster">3 处</span></span><span>深红胶囊：近邻点聚合（点开看清单）</span></div>
+    <div class="lg-row"><span class="lg-ico"><span class="lg-lines"><i></i><i></i><i></i></span></span><span>绿 / 蓝 / 紫线：三条高频避坑路线</span></div>
+  </div>
+  <details class="dnote">
+    <summary>数据说明</summary>
+    <p>本页面为只读展示，可点开红点查看详情与照片、切换底图，不能修改地图内容。</p>
+    <p>共 19 个实地采集坑点，与课程模拟上报表单数据分开统计，不混用。</p>
+    <p>点位坐标由卫星图点选校准（GCJ-02，与高德底图一致），非设备 GPS 实测；R0019 坐标待复核，不参与路线规划。</p>
+    <p>路线为按已核实坑点规划的示意走法，非精确测绘导航；实际行走请按主路内侧走，不穿绿化带与屋面。</p>
+  </details>
 </div>
 <button id="m-toggle">展开列表 ▲</button>
-<div id="tip">只读展示页：可点红色标记查看详情与照片、切换底图，不能修改地图内容</div>
 <script>
 const FIELD = [{"id":"R0001","name":"紫荆路前往教学路和实训楼的交叉路口","display":"两湖之间小桥前分叉路口","type":"单车乱停","period":"上午","level":"高","desc":"共享单车成片挤占人行道，被挡住无法前往实训楼，需要往前面走或绕路","date":"2026-12-24","status":"卫星图点选校准（桥前分叉路口）","photo":"data/photos/r0001.jpg","lat":23.159033,"lng":113.03444},{"id":"R0002","name":"第一食堂楼下","display":"第一食堂楼下","type":"路面破损","period":"下午","level":"高","desc":"门前地砖与排水盖板破裂翘起，旁边单车占道，容易绊倒","date":"2026-12-26","status":"卫星图点选校准（第一食堂楼下）","photo":"data/photos/r0002.jpg","lat":23.161189,"lng":113.037219},{"id":"R0003","name":"第四实训楼旁","display":"第四实训楼旁","type":"路面破损","period":"下午","level":"高","desc":"人行道与路沿大面积开裂，井盖周边破损，容易绊倒或崴脚，骑自行车经过请减速小心","date":"2026-12-26","status":"卫星图点选校准（第四实训楼旁）","photo":"data/photos/r0003.jpg","lat":23.160636,"lng":113.032172},{"id":"R0004","name":"图书馆旁小路","display":"图书馆旁小路","type":"路面破损","period":"下午","level":"中","desc":"小路地砖与路沿石破损翘起，绿化带边缘砖块松动，容易绊倒","date":"2026-12-26","status":"卫星图点选校准（图书馆旁小路）","photo":"data/photos/r0004.jpg","lat":23.161115,"lng":113.03377},{"id":"R0005","name":"匹克球场旁（感恩林）","display":"匹克球场旁（感恩林）","type":"路面破损","period":"下午","level":"中","desc":"湖边小路水泥地面开裂、路沿破损，落叶与青苔较多，容易打滑","date":"2026-12-26","status":"卫星图点选校准（匹克球场旁）","photo":"data/photos/r0005.jpg","lat":23.15641,"lng":113.03596},{"id":"R0006","name":"运动场跑道积水坑","display":"运动场跑道积水坑","type":"雨天积水","period":"下午","level":"高","desc":"塑胶跑道大面积破损凹陷积水并覆盖落叶，容易踩空滑倒","date":"2026-12-26","status":"卫星图点选校准（运动场跑道）","photo":"data/photos/r0006.jpg","lat":23.163715,"lng":113.035873},{"id":"R0007","name":"运动场跑道积水坑（另一处）","display":"运动场跑道积水坑（另一处）","type":"雨天积水","period":"下午","level":"高","desc":"塑胶跑道另一处大面积破损凹陷积水，坑面较大、积水较深，绕行踩边缘易滑倒","date":"2026-12-26","status":"卫星图点选校准（运动场跑道）","photo":"data/photos/r0007.jpg","lat":23.16499,"lng":113.035917},{"id":"R0008","name":"红砖小路（自行车棚与楼梯前）","display":"红砖小路（自行车棚与楼梯前）","type":"路面破损","period":"上午","level":"中","desc":"红砖铺装大面积开裂、砖块松动翘起，尽头是自行车停放处与楼梯，容易绊倒或崴脚","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0008.jpg","lat":23.160194,"lng":113.036687},{"id":"R0009","name":"两湖之间小桥附近台阶旁","display":"两湖之间小桥附近台阶旁","type":"路面破损","period":"上午","level":"中","desc":"灰色花纹地砖被树根拱起、翘裂错位，紧邻台阶，容易绊倒","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0009.jpg","lat":23.15904,"lng":113.033974},{"id":"R0010","name":"1号教学楼旁方砖小路","display":"1号教学楼旁方砖小路","type":"路面破损","period":"下午","level":"中","desc":"浅灰方砖路面多处破裂翘起错位，容易绊倒或崴脚；右侧为白色瓷砖墙柱，旁有绿化带","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0010.jpg","lat":23.158887,"lng":113.03289},{"id":"R0011","name":"第一食堂旁商店门口台阶","display":"第一食堂旁商店门口台阶","type":"台阶坡道","period":"晚上","level":"高","desc":"浅色台阶边沿与防滑条多处崩裂、水泥脱落，碎块散落，容易绊倒或崴脚；背后为商店玻璃门，光线暗时更需注意","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0011.jpg","lat":23.161511,"lng":113.037685},{"id":"R0012","name":"感恩林旁土坡小路","display":"感恩林旁土坡小路","type":"路面破损","period":"下午","level":"中","desc":"土坡上被踩出的狭窄土路，路面坑洼、泥土松软，两侧是草地与树木，雨后容易打滑","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0012.jpg","lat":23.157699,"lng":113.035942},{"id":"R0013","name":"1号门后门旁","display":"1号门后门旁","type":"单车乱停","period":"晚上","level":"高","desc":"大量共享单车与自行车挤占人行道，仅剩狭窄通道通行；傍晚光线偏暗、路灯亮起，高峰时段容易碰蹭或摔倒","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0013.jpg","lat":23.157803,"lng":113.030938},{"id":"R0014","name":"实训楼旁砖阶小路","display":"实训楼旁砖阶小路","type":"台阶坡道","period":"下午","level":"中","desc":"红砖台阶沿土坡向上，砖块松动错位、部分缺角，台阶间泥沙淤积冲蚀，两侧泥土裸露易打滑","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0014.jpg","lat":23.160086,"lng":113.031404},{"id":"R0015","name":"1号楼内走廊","display":"1号楼内走廊","type":"路面破损","period":"下午","level":"中","desc":"楼内走廊浅色大块地砖局部下沉、翘起错位，接缝有明显高差；紧邻墙边黑色排水沟槽，容易绊倒","date":"2026-12-27","status":"卫星图点选校准（室内按楼栋位置）","photo":"data/photos/r0015.jpg","lat":23.157832,"lng":113.032204},{"id":"R0016","name":"1号楼旁湖边小广场","display":"1号楼旁湖边小广场","type":"路面破损","period":"下午","level":"中","desc":"湖边灰色小方砖铺装局部砖块破裂、缺失翘起，露出空隙，紧邻湖边步道与小桥，容易绊倒或崴脚","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0016.jpg","lat":23.157566,"lng":113.032193},{"id":"R0017","name":"1号楼前宽台阶","display":"1号楼前宽台阶","type":"台阶坡道","period":"下午","level":"中","desc":"多道浅色宽台阶砖块边角崩裂、局部错位与裂缝，踏面高低不平，上下楼容易绊倒或踩空","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0017.jpg","lat":23.157403,"lng":113.031994},{"id":"R0018","name":"图书馆旁红砖广场","display":"图书馆旁红砖广场","type":"路面破损","period":"下午","level":"中","desc":"红砖铺装局部砖块破裂、缺失翘起、高低错位；右侧排水格栅周边砖面塌陷破损，紧邻小桥入口，容易绊倒或崴脚","date":"2026-12-27","status":"卫星图点选校准","photo":"data/photos/r0018.jpg","lat":23.160023,"lng":113.032653},{"id":"R0019","name":"待确认（工字砖土坡泥坑）","display":"待确认（工字砖土坡泥坑）","type":"路面破损","period":"下午","level":"中","desc":"灰色工字砖铺装与草地土坡交界处有裸露泥坑、地面塌陷，紧邻井盖与车道，雨后泥泞容易打滑；背景车辆已模糊脱敏；坐标不确定待复核","date":"2026-12-27","status":"卫星图点选校准·坐标不确定待复核","photo":"data/photos/r0019.jpg","lat":23.159652,"lng":113.030482}];
 const TRACK = [[23.157134,113.031359],[23.156926,113.031531],[23.156387,113.031925],[23.156053,113.032176],[23.15571,113.032395],[23.155385,113.032518],[23.155049,113.032665],[23.154575,113.032978],[23.15424,113.033049],[23.153869,113.033038],[23.153954,113.033438],[23.154003,113.033797],[23.154124,113.034403],[23.154267,113.034872],[23.154342,113.035364],[23.154619,113.035631],[23.155048,113.035948],[23.155502,113.036177],[23.155788,113.036491],[23.156101,113.036249],[23.156508,113.036305],[23.156896,113.036244],[23.157178,113.036253],[23.157546,113.036324],[23.157862,113.036597],[23.158467,113.037046],[23.15865,113.037725],[23.15875,113.038389],[23.159317,113.038704],[23.159804,113.038985],[23.160341,113.039283],[23.160676,113.039835],[23.161041,113.040125],[23.161626,113.040311],[23.162515,113.039628],[23.16343,113.038926],[23.164309,113.038109],[23.165216,113.037509],[23.165986,113.03704],[23.166667,113.036604],[23.166652,113.035614],[23.16681,113.034854],[23.166793,113.034142],[23.166678,113.033456],[23.166533,113.03291],[23.166308,113.032576],[23.165938,113.032202],[23.165552,113.031942],[23.165253,113.031881],[23.164944,113.031686],[23.164499,113.031549],[23.163726,113.031189],[23.1627,113.030639],[23.160867,113.029778],[23.160274,113.02972],[23.159314,113.029862],[23.158576,113.030108],[23.157956,113.030515],[23.157653,113.030828],[23.157151,113.031294]];
 const POIS = [["1号教学楼",23.158562,113.032804,"edu"],["3号教学楼",23.156947,113.032292,"edu"],["图书馆",23.161646,113.033032,"edu"],["第三工业实训楼",23.159632,113.030328,"edu"],["第四工业实训楼",23.15936,113.031096,"edu"],["北区学生公寓（41–48栋片区）",23.162052,113.038528,"dorm"],["1号门",23.15728,113.031209,"gate"],["2号门",23.155882,113.032223,"gate"],["3号门",23.15768,113.03638,"gate"],["4号门",23.160352,113.029824,"gate"]];
-const ROUTES = [{"id":"L1","name":"宿舍 → 1号教学楼","from":"北区学生公寓（41–48栋片区）","to":"1号教学楼","color":"#1f9d55","path":[[23.162052,113.038528],[23.162,113.0381],[23.162,113.0373],[23.1616,113.0362],[23.1608,113.0354],[23.16095,113.0342],[23.1609,113.033],[23.16095,113.03235],[23.16005,113.0323],[23.15925,113.0323],[23.15865,113.0325],[23.158562,113.032804]],"avoid":["R0002","R0011","R0008","R0001"],"tip":"从宿舍南侧绕开食堂楼下与商店门口台阶，沿两湖之间的主路转到湖北岸，再沿西岸主路下行到 1 号教学楼，绕开分叉口单车乱停，全程不穿湖面。"},{"id":"L2","name":"宿舍 → 第四实训楼","from":"北区学生公寓（41–48栋片区）","to":"第四工业实训楼","color":"#1f78c8","path":[[23.162052,113.038528],[23.1623,113.0378],[23.1621,113.0365],[23.16172,113.035],[23.16155,113.0338],[23.16115,113.0324],[23.1605,113.03075],[23.15936,113.031096]],"avoid":["R0002","R0004","R0003","R0014"],"tip":"走宿舍—图书馆南侧的沿湖主路，绕开食堂楼下、图书馆旁小路；临近第四实训楼时避开楼旁开裂路面与砖阶小路，骑车请减速。"},{"id":"L3","name":"1号门 → 第一食堂","from":"1号门","to":"第一食堂（北侧入口）","color":"#8e56c7","path":[[23.15728,113.031209],[23.15765,113.03145],[23.15795,113.03155],[23.15855,113.03175],[23.1591,113.03225],[23.15945,113.0323],[23.16005,113.0323],[23.16095,113.03235],[23.161,113.0335],[23.1611,113.0347],[23.1607,113.0358],[23.16155,113.0367],[23.1618,113.0375]],"avoid":["R0013","R0017","R0010","R0001","R0008"],"tip":"进 1 号门先避开后门单车堵路，沿 1 号楼西侧主路绕开楼前宽台阶与方砖小路，再沿中间湖的西岸、北岸、东岸主路避开小桥单车与食堂区红砖小路，从北侧进入食堂。"}];
+const ROUTES = [{"id":"L1","name":"宿舍 → 1号教学楼","from":"北区学生公寓（41–48栋片区）","to":"1号教学楼","color":"#1f9d55","path":[[23.162052,113.038528],[23.162,113.0381],[23.162,113.0373],[23.1616,113.0362],[23.1608,113.0354],[23.16106,113.0342],[23.16102,113.033],[23.161,113.03235],[23.16005,113.0323],[23.15925,113.0323],[23.15865,113.0325],[23.158562,113.032804]],"avoid":["R0002","R0011","R0008","R0001"],"tip":"从宿舍南侧绕开食堂楼下与商店门口台阶，沿两湖之间的主路转到湖北岸，再沿西岸主路下行到 1 号教学楼，绕开分叉口单车乱停，全程不穿湖面。"},{"id":"L2","name":"宿舍 → 第四实训楼","from":"北区学生公寓（41–48栋片区）","to":"第四工业实训楼","color":"#1f78c8","path":[[23.162052,113.038528],[23.1623,113.0378],[23.1621,113.0365],[23.16172,113.035],[23.16155,113.0338],[23.16115,113.0324],[23.1605,113.03075],[23.15936,113.031096]],"avoid":["R0002","R0004","R0003","R0014"],"tip":"走宿舍—图书馆南侧的沿湖主路，绕开食堂楼下、图书馆旁小路；临近第四实训楼时避开楼旁开裂路面与砖阶小路，骑车请减速。"},{"id":"L3","name":"1号门 → 第一食堂","from":"1号门","to":"第一食堂（北侧入口）","color":"#8e56c7","path":[[23.15728,113.031209],[23.15765,113.03145],[23.15795,113.03155],[23.15855,113.03175],[23.1591,113.03225],[23.15945,113.0323],[23.16005,113.0323],[23.161,113.03235],[23.16113,113.0335],[23.16123,113.0347],[23.1607,113.0358],[23.16155,113.0367],[23.1618,113.0375]],"avoid":["R0013","R0017","R0010","R0001","R0008"],"tip":"进 1 号门先避开后门单车堵路，沿 1 号楼西侧主路绕开楼前宽台阶与方砖小路，再沿中间湖的西岸、北岸、东岸主路避开小桥单车与食堂区红砖小路，从北侧进入食堂。"}];
 
 // ===== 底图：高德详细矢量 / 高德卫星影像（GCJ-02，与点位坐标一致） =====
 const tiles = {
@@ -168,7 +202,11 @@ function setPanelCollapsed(v) {
 }
 if (isNarrow()) setPanelCollapsed(true);
 mToggle.onclick = () => setPanelCollapsed(!panel.classList.contains('collapsed'));
-window.addEventListener('resize', () => { if (!isNarrow()) setPanelCollapsed(false); });
+window.addEventListener('resize', () => {
+  if (!isNarrow()) setPanelCollapsed(false);
+  map.invalidateSize();
+  updateFieldTags();
+});
 
 const map = L.map('map', { center:[23.160300, 113.035000], zoom:15, zoomControl:true,
   attributionControl:false, layers:[tiles.detail],
@@ -210,6 +248,7 @@ map.on('popupopen', e => {
   if (dx > 2) map.panBy([dx, 0], { animate:false });
 });
 map.on('zoomend', () => { syncLabelZoom(); updateFieldTags(); });
+map.on('moveend', updateFieldTags);
 syncLabelZoom();
 function setBase(mode) {
   Object.keys(tiles).forEach(k => { if (k === mode) { if (!map.hasLayer(tiles[k])) map.addLayer(tiles[k]); }
@@ -263,9 +302,7 @@ function fieldCard(p) {
   return '<div style="padding:2px 4px;font-size:13px;line-height:1.7">' +
     '<b>' + p.id + ' · ' + (p.display || p.name) + '</b>' + warn + '<br>日期：' + p.date +
     ' ｜ 类型：' + p.type + ' ｜ 影响：' + p.level +
-    '<br><span style="color:#888">' + p.desc + '</span>' +
-    '<br><span style="color:#c8353f;font-size:11px">坐标 ' + p.lat + ', ' + p.lng +
-    '（' + p.status + '，GCJ-02）</span>' + photo + '</div>';
+    '<br><span style="color:#888">' + p.desc + '</span>' + photo + '</div>';
 }
 // 短编号标签按屏幕像素距离聚合：低缩放不空白、密集处不压叠；路线模式下绕开点改由「绕」徽标表示
 const tagLayer = L.layerGroup().addTo(map);
@@ -290,11 +327,30 @@ function updateFieldTags() {
     const avg = L.point(
       group.reduce((s, g) => s + g.pt.x, 0) / group.length,
       group.reduce((s, g) => s + g.pt.y, 0) / group.length);
-    const ll = map.unproject(avg, z);
+    let ll = map.unproject(avg, z);
     const ids = group.map(g => g.p.id);
     const warn = group.some(g => (g.p.status || '').indexOf('不确定') >= 0);
     const multi = ids.length > 1;
     const label = multi ? ids.length + ' 处' : ids[0];
+    // 标签边界避让：桌面端避开左侧浮动面板，窄屏避开底部面板，避免胶囊被切一半
+    const sz = map.getSize(), pn = panel.getBoundingClientRect();
+    const tagW = Math.max(48, label.length * 8 + 16);
+    const cp = map.latLngToContainerPoint(ll);
+    let dx = 0, dy = 0;
+    if (isNarrow()) {
+      const topLimit = 12;
+      const bottomLimit = panel.classList.contains('collapsed') ? sz.y - 16 : pn.top - 8;
+      if (cp.y - 26 < topLimit) dy = topLimit - (cp.y - 26);
+      if (cp.y + dy - 6 > bottomLimit) dy = bottomLimit - cp.y + 6;
+    } else {
+      const leftLimit = pn.right + 12;
+      if (cp.x - tagW / 2 < leftLimit) dx = leftLimit + tagW / 2 - cp.x;
+      if (cp.x + dx + tagW / 2 > sz.x - 10) dx = sz.x - 10 - tagW / 2 - cp.x;
+      if (cp.y - 26 < 12) dy = 12 - (cp.y - 26);
+      if (cp.y + dy - 6 > sz.y - 16) dy = sz.y - 16 - cp.y + 6;
+    }
+    if (Math.abs(dx) > 600 || Math.abs(dy) > 600) { dx = 0; dy = 0; }
+    if (dx || dy) ll = map.containerPointToLatLng(L.point(cp.x + dx, cp.y + dy));
     const title = multi
       ? ids.length + ' 处密集点：' + group.map(g => g.p.id + ' ' + (g.p.display || g.p.name)).join('；') + '（点击查看清单）'
       : ids[0] + ' 实地：' + (group[0].p.display || group[0].p.name);
