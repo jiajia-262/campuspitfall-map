@@ -30,7 +30,8 @@
   #stat b { color:#e34d59; font-size:16px; }
   .legend { flex:0 0 auto; margin-top:8px; padding:8px 10px; background:#fafbfc; border:1px solid #e8edf1;
             border-radius:8px; font-size:11px; color:#555; line-height:1.5; }
-  .legend .lg-title { font-weight:bold; color:#333; margin-bottom:4px; }
+  .legend summary.lg-title { font-weight:bold; color:#333; cursor:pointer; margin-bottom:0; }
+  .legend[open] summary.lg-title { margin-bottom:4px; }
   .legend .lg-row { display:flex; align-items:center; gap:8px; margin-top:4px; }
   .legend .lg-ico { flex:0 0 44px; display:inline-flex; align-items:center; justify-content:center; height:16px; }
   .legend .lg-dot { width:12px; height:12px; border-radius:50%; background:#e34d59; border:2px solid #fff;
@@ -66,9 +67,11 @@
   #field-filters input { margin-top:4px; }
   .filter-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:6px; }
   .filter-grid label { margin-top:0 !important; font-size:10px; color:#8c2a22; }
-  .filter-grid label:last-child { grid-column:1 / -1; }
   #field-result { margin-top:6px; font-size:11px; color:#8c2a22; line-height:1.5; }
   #field-clear { margin-top:5px; background:#fff; }
+  #field-list { max-height:220px; overflow-y:auto; padding-right:3px; }
+  #field-list::-webkit-scrollbar { width:5px; }
+  #field-list::-webkit-scrollbar-thumb { background:#d5dce2; border-radius:3px; }
   #lightbox { display:none; position:fixed; left:0; top:0; right:0; bottom:0; z-index:3000;
                background:rgba(0,0,0,.84); align-items:center; justify-content:center;
                flex-direction:column; cursor:zoom-out; }
@@ -122,6 +125,7 @@
     #panel label { margin-top:8px; }
     #stat { margin-top:8px; padding-top:8px; }
     #fieldbox { margin-top:8px; }
+    #field-list { max-height:150px; }
     .fieldbtn { margin-top:4px; padding:4px 6px; font-size:12px; }
     #tip { display:none; }
     .leaflet-control-zoom { top:10px !important; right:10px !important; }
@@ -164,6 +168,7 @@
       <div class="filter-grid">
         <label>类型<select id="field-type" aria-label="按类型筛选"><option value="">全部</option></select></label>
         <label>影响<select id="field-level" aria-label="按影响程度筛选"><option value="">全部</option></select></label>
+        <label>时段<select id="field-period" aria-label="按时段筛选"><option value="">全部</option></select></label>
         <label>区域<select id="field-region" aria-label="按区域筛选"><option value="">全部</option></select></label>
       </div>
       <div id="field-result" aria-live="polite"></div>
@@ -183,14 +188,14 @@
   </div>
   </div>
   </div>
-  <div class="legend">
-    <div class="lg-title">图例</div>
+  <details class="legend">
+    <summary class="lg-title">图例</summary>
     <div class="lg-row"><span class="lg-ico"><span class="lg-dot"></span></span><span>红圆点：实地采集坑点（点开看详情与脱敏照片）</span></div>
     <div class="lg-row"><span class="lg-ico"><span class="lg-dash"></span></span><span>蓝色虚线：校园范围示意轨迹</span></div>
     <div class="lg-row"><span class="lg-ico"><span class="lg-ring"></span></span><span>橙色虚线圈 /「绕」：路线需绕开的坑点</span></div>
     <div class="lg-row"><span class="lg-ico"><span class="lg-cluster">3 处</span></span><span>深红胶囊：近邻点聚合（点开看清单）</span></div>
     <div class="lg-row"><span class="lg-ico"><span class="lg-lines"><i></i><i></i><i></i></span></span><span>绿 / 蓝 / 紫线：三条高频避坑路线</span></div>
-  </div>
+  </details>
   <details class="dnote">
     <summary>数据说明</summary>
     <p>本页面为只读展示，可点开红点查看详情与照片、切换底图，不能修改地图内容。</p>
@@ -239,6 +244,10 @@ map.fitBounds(L.latLngBounds(FIELD.map(p => [p.lat, p.lng])), {
   paddingBottomRight: isNarrow() ? [40, 80] : [40, 55],
   maxZoom: 17
 });
+// 标签层与筛选状态先于 resize / moveend 注册，避免初始化期间事件回调访问未初始化变量
+const tagLayer = L.layerGroup().addTo(map);
+let activeAvoid = new Set();
+let filteredFields = FIELD.slice();
 // 低缩放保留短编号、只收紧样式并隐藏校内地点全名；密集标签按像素距离聚合
 function syncLabelZoom() {
   document.getElementById('map').classList.toggle('zoom-low', map.getZoom() < 17);
@@ -328,10 +337,7 @@ function fieldCard(p) {
     '<br><span style="color:#888">' + p.desc + '</span>' + photo + '</div>';
 }
 // 短编号标签按屏幕像素距离聚合：低缩放不空白、密集处不压叠；路线模式下绕开点改由「绕」徽标表示
-const tagLayer = L.layerGroup().addTo(map);
 const fieldMarkersById = {};
-let activeAvoid = new Set();
-let filteredFields = FIELD.slice();
 function updateFieldTags() {
   tagLayer.clearLayers();
   const z = map.getZoom();
@@ -450,10 +456,14 @@ function showField(idx) {
 }
 
 // ===== 实地坑点搜索与筛选（只作用于点位页，不裁剪路线） =====
-const fieldFilterKeys = ['type', 'level', 'region'];
+const fieldFilterKeys = ['type', 'level', 'period', 'region'];
+const periodOrder = ['早晨', '上午', '中午', '下午', '晚上', '夜间'];
 fieldFilterKeys.forEach(key => {
   const sel = document.getElementById('field-' + key);
-  [...new Set(FIELD.map(p => p[key] || '未归类'))].sort((a, b) => a.localeCompare(b, 'zh-CN'))
+  [...new Set(FIELD.map(p => p[key] || '未归类'))]
+    .sort((a, b) => key === 'period'
+      ? periodOrder.indexOf(a) - periodOrder.indexOf(b)
+      : a.localeCompare(b, 'zh-CN'))
     .forEach(v => {
       const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o);
     });
@@ -463,6 +473,7 @@ function currentFieldFilter() {
     q: document.getElementById('field-q').value.trim().toLowerCase(),
     type: document.getElementById('field-type').value,
     level: document.getElementById('field-level').value,
+    period: document.getElementById('field-period').value,
     region: document.getElementById('field-region').value
   };
 }
@@ -471,6 +482,7 @@ function fieldMatches(p, f) {
   return (!f.q || text.indexOf(f.q) >= 0) &&
     (!f.type || (p.type || '') === f.type) &&
     (!f.level || (p.level || '') === f.level) &&
+    (!f.period || (p.period || '') === f.period) &&
     (!f.region || (p.region || '未归类') === f.region);
 }
 let fieldSearchTimer = null;
@@ -481,7 +493,7 @@ function renderFieldFilter(fit) {
   fieldLayer.clearLayers();
   filteredFields.forEach(p => fieldLayer.addLayer(fieldMarkersById[p.id]));
   updateFieldTags();
-  const active = f.q || f.type || f.level || f.region;
+  const active = f.q || f.type || f.level || f.period || f.region;
   document.getElementById('field-result').textContent = filteredFields.length
     ? '找到 ' + filteredFields.length + ' 个点位' + (active ? '（已应用搜索/筛选）' : '')
     : '没有符合条件的点位，请清空搜索与筛选后重试';
