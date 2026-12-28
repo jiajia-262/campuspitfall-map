@@ -1,10 +1,14 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>广轻大南海北区踩坑地图与避坑导航 · 寻路小队（只读版）</title>
-<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<title>广轻大南海北区踩坑地图与避坑导航 · 寻路小队</title>
+<meta name="description" content="广东轻工职业技术大学南海北区实地踩坑点位与三条高频避坑路线，点开可看脱敏照片与建议走法。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="广轻大南海北区踩坑地图与避坑导航 · 寻路小队">
+<meta property="og:description" content="广东轻工职业技术大学南海北区实地踩坑点位与三条高频避坑路线，点开可看脱敏照片与建议走法。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23e34d59' stroke='%23fff' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="leaflet/leaflet.css?v=1227">
 <style>
   html, body { margin:0; padding:0; height:100%; font-family:"Microsoft YaHei",sans-serif; }
@@ -64,8 +68,6 @@
   #lightbox .lb-tip { color:#fff; font-size:12px; margin-top:10px; }
   #lightbox .lb-close { position:absolute; top:16px; right:26px; color:#fff; font-size:30px;
                         cursor:pointer; padding:2px 8px; }
-  .readonly-tag { display:inline-block; margin-left:4px; padding:1px 6px; border-radius:10px;
-                   background:#e8f4fd; color:#2b9fd4; font-size:10px; font-weight:normal; vertical-align:middle; }
   .field-id-tag { position:absolute; left:50%; bottom:0; transform:translateX(-50%);
                   display:inline-block; padding:1px 5px; border-radius:9px;
                   background:#e34d59; color:#fff; font-size:10px; font-weight:bold;
@@ -148,7 +150,6 @@
   </div>
   <div class="ptab-pane" id="pane-field">
   <div id="fieldbox">
-    <div class="ft">● 实地采集点 19 个（点红色标记查看脱敏照片）</div>
     <div id="field-list" style="margin-top:5px;font-size:11px;color:#555;line-height:1.5"></div>
     <button class="fieldbtn" id="f-all" style="margin-top:6px">返回全校全景</button>
   </div>
@@ -165,7 +166,7 @@
   </div>
   <div class="legend">
     <div class="lg-title">图例</div>
-    <div class="lg-row"><span class="lg-ico"><span class="lg-dot"></span></span><span>红圆点：实地采集坑点（点开看详情与照片）</span></div>
+    <div class="lg-row"><span class="lg-ico"><span class="lg-dot"></span></span><span>红圆点：实地采集坑点（点开看详情与脱敏照片）</span></div>
     <div class="lg-row"><span class="lg-ico"><span class="lg-dash"></span></span><span>蓝色虚线：校园范围示意轨迹</span></div>
     <div class="lg-row"><span class="lg-ico"><span class="lg-ring"></span></span><span>橙色虚线圈 /「绕」：路线需绕开的坑点</span></div>
     <div class="lg-row"><span class="lg-ico"><span class="lg-cluster">3 处</span></span><span>深红胶囊：近邻点聚合（点开看清单）</span></div>
@@ -174,7 +175,7 @@
   <details class="dnote">
     <summary>数据说明</summary>
     <p>本页面为只读展示，可点开红点查看详情与照片、切换底图，不能修改地图内容。</p>
-    <p>共 19 个实地采集坑点，与课程模拟上报表单数据分开统计，不混用。</p>
+    <p>本页仅展示实地采集数据。</p>
     <p>点位坐标由卫星图点选校准（GCJ-02，与高德底图一致），非设备 GPS 实测；R0019 坐标待复核，不参与路线规划。</p>
     <p>路线为按已核实坑点规划的示意走法，非精确测绘导航；实际行走请按主路内侧走，不穿绿化带与屋面。</p>
   </details>
